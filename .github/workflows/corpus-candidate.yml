@@ -1,0 +1,19 @@
+name: Build bilingual corpus candidate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/corpus-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 research/build-corpus.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bilingual-corpus-candidate
+          path: research/output/
