@@ -5,14 +5,48 @@ on:
     paths:
       - '.github/workflows/corpus-candidate.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: python3 research/build-corpus.py
+      - name: Validate and publish reference candidate
+        run: |
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          p=Path('research/output')
+          raw=(p/'sentences.json').read_bytes()
+          m=json.loads((p/'manifest.json').read_text())
+          rows=json.loads(raw)
+          assert len(rows)==m['records']==10000
+          assert hashlib.sha256(raw).hexdigest()==m['data_sha256']
+          assert len({(r[0].casefold(),r[1].casefold()) for r in rows})==len(rows)
+          assert all(len(r)==3 and 'CC-BY 2.0' in r[2] for r in rows)
+          PY
+          mkdir -p data
+          cp research/output/manifest.json data/corpus-manifest.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          rows=json.loads(Path('research/output/sentences.json').read_text())
+          for i in range(0,len(rows),1000):
+              Path(f'data/corpus-{i//1000:02}.json').write_text(json.dumps(rows[i:i+1000],ensure_ascii=False,separators=(',',':')))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/corpus-*.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish attributed general Spanish reference candidate"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: bilingual-corpus-candidate
