@@ -1,0 +1,29 @@
+"""Optional local Playwright smoke. No request for AI weights or real microphone."""
+import http.server,threading,tempfile,os,statistics
+from playwright.sync_api import sync_playwright
+class H(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*args): pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),H)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+url='http://127.0.0.1:%s/'%server.server_port
+with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
+ times=[]
+ for i in range(4):
+  ctx=pw.chromium.launch_persistent_context(d,executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),viewport={'width':390 if i%2==0 else 820,'height':840})
+  p=ctx.pages[0]; errors=[]
+  p.on('pageerror',lambda e:errors.append(str(e)))
+  p.goto(url);p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
+  p.wait_for_function('navigator.serviceWorker.controller!==null')
+  times.append(p.evaluate("performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd"))
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  p.fill('#input','Tengo sed');p.click('#send');p.wait_for_selector('#reply:text("agua")')
+  assert not errors,errors
+  ctx.close()
+ print('DOMContentLoaded ms',times,'warm median',statistics.median(times[1:]))
+ server.shutdown();server.server_close()
+ ctx=pw.chromium.launch_persistent_context(d,executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),offline=True)
+ p=ctx.pages[0];p.goto(url+'index.html?offline=1',timeout=10000)
+ print('offline',p.title(),p.evaluate("""async()=>[typeof (await import('./vendor/webllm.mjs')).CreateMLCEngine,
+ typeof (await import('./vendor/fsrs.mjs')).review,(await Promise.all(Array.from({length:10},(_,i)=>fetch('./data/corpus-0'+i+'.json').then(r=>r.json())))).flat().length,!!(await navigator.gpu?.requestAdapter())]"""))
+ p.fill('#input','Hola');p.click('#send');p.wait_for_selector('#reply:text("Hola")')
+ ctx.close()
