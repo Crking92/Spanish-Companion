@@ -1,0 +1,20 @@
+name: Release regression
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - index.html
+      - sw.js
+      - tests/regression.cjs
+      - '.github/workflows/release-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tests/regression.cjs
