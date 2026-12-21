@@ -51,9 +51,9 @@ console.log('PASS question is not a fact');
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 (async()=>{const handlers={},store=new Map(),base='https://example.test/app/';let online=true,p;
 new Function('self','caches','fetch','Response',sw)({registration:{scope:base},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},{open:async()=>({put:async(k,v)=>store.set(k,v),match:async k=>store.get(k)})},async()=>{if(!online)throw Error('offline');return {ok:true,clone(){return this}}},{error:()=>({ok:false})});
-handlers.install({waitUntil:x=>p=x});await p;assert.equal(store.size,13);online=false;
+handlers.install({waitUntil:x=>p=x});await p;assert.equal(store.size,14);online=false;
 for(const url of [...store.keys(),base+'index.html']){handlers.fetch({request:{url,mode:url===base||url.endsWith('index.html')?'navigate':'cors',method:'GET'},respondWith:x=>p=x});assert((await p).ok)}
-console.log('PASS offline shell and 12 assets plus index alias simulation');
+console.log('PASS offline shell and 13 assets plus index alias simulation');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 
