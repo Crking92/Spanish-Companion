@@ -11,9 +11,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - run: npm install --ignore-scripts --no-audit --no-fund --save-exact ts-fsrs@6.0.1 esbuild@0.25.12
       - run: npx --no-install esbuild research/fsrs-adapter.mjs --bundle --format=esm --platform=browser --outfile=build/fsrs.mjs
       - run: |
@@ -28,6 +30,8 @@ jobs:
           git add vendor/fsrs.mjs vendor/LICENSE-ts-fsrs.txt
           if ! git diff --cached --quiet; then
             git commit -m "Vendor tested FSRS dependency"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
       - uses: actions/upload-artifact@v4
