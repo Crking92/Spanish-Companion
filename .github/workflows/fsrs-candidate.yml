@@ -1,0 +1,22 @@
+name: Build optional FSRS dependency
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund --save-exact ts-fsrs@6.0.1 esbuild@0.25.12
+      - run: npx --no-install esbuild research/fsrs-adapter.mjs --bundle --format=esm --platform=browser --outfile=build/fsrs.mjs
+      - run: |
+          node --input-type=module -e "import {review} from './build/fsrs.mjs'; const t=Date.now(); const a=review(null,true,t); const b=review(JSON.parse(JSON.stringify(a.card)),false,a.due); if(!(a.due>t&&b.due>a.due))throw Error('invalid due'); console.log('FSRS smoke test passed')"
+          cp node_modules/ts-fsrs/LICENSE build/LICENSE-ts-fsrs.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fsrs-candidate
+          path: build/
