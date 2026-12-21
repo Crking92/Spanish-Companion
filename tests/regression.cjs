@@ -19,3 +19,17 @@ const cases=[
 ['contextual lookup',()=>{assert.match(kb.boundedReferences('soil dry',''),/tierra/);assert.equal(kb.boundedReferences('quantum physics',''),'');assert.equal(kb.boundedReferences('soil dry','curated'),'curated')}],
 ['ambiguous translation',()=>{kb.corpusAdd([['Otra frase.','The soil is dry.','test']]);assert.equal(kb.corpusAnswer('Translate the soil is dry'),null)}]
 ];for(const [name,fn] of cases){fn();console.log('PASS '+name)}console.log(cases.length+' checks passed; browser/device tests separate.');
+
+
+const conv=new Function(section('function normPhrase(','function recordUse')+section('function conversationControl','function conversationReply')+section('function conversationReply','function conversationFallback')+';return {conversationControl,safeLegacyIntent,conversationReply}')();
+const checks=[
+['negation',()=>assert.match(conv.conversationControl("I'm not going to bed yet")[1],/still chat/)],
+['mixed language',()=>assert.match(conv.conversationControl("I'm muy hungry")[1],/very hungry/)],
+['chat mode',()=>assert.match(conv.conversationControl('Just chat')[1],/just chat/)],
+['contrast guard',()=>assert.equal(conv.safeLegacyIntent('I had a bad day but now I feel good'),null)],
+['negation guard',()=>assert.equal(conv.safeLegacyIntent('I am not going to bed'),null)],
+['empathy',()=>assert.match(conv.conversationReply("I'm feeling sad")[1],/sorry/)],
+['unknown question',()=>assert.equal(conv.conversationReply('What is quantum physics?'),null)]
+];
+for(const [name,fn] of checks){fn();console.log('PASS '+name)}
+(async()=>{const {review}=await import('../vendor/fsrs.mjs');const t=Date.now(),a=review(null,true,t),b=review(JSON.parse(JSON.stringify(a.card)),false,a.due);assert(a.due>t&&b.due>a.due);console.log('PASS real FSRS round trip');console.log('21 total checks passed')})().catch(e=>{console.error(e);process.exitCode=1});
