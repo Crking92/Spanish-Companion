@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "baseline": "0.5.9",
+  "scope": "isolated deterministic dialogue routing; not full model or browser evaluation",
+  "cases": [
+    {
+      "q": "hola",
+      "previous": "",
+      "expected": "day going"
+    },
+    {
+      "q": "muy bien",
+      "previous": "",
+      "expected": "done today"
+    },
+    {
+      "q": "I'm hungry",
+      "previous": "",
+      "expected": "feel like eating"
+    },
+    {
+      "q": "tengo sed",
+      "previous": "",
+      "expected": "glass of water"
+    },
+    {
+      "q": "yes",
+      "previous": "Do you want a glass of water?",
+      "expected": "drink water"
+    },
+    {
+      "q": "I'm sad",
+      "previous": "",
+      "expected": "want to talk"
+    },
+    {
+      "q": "no",
+      "previous": "Do you want to talk?",
+      "expected": "something else"
+    },
+    {
+      "q": "yes",
+      "previous": "Do you want to talk?",
+      "expected": "What happened"
+    },
+    {
+      "q": "gracias",
+      "previous": "",
+      "expected": "welcome"
+    },
+    {
+      "q": "hasta mañana",
+      "previous": "",
+      "expected": "tomorrow"
+    },
+    {
+      "q": "you misunderstood me",
+      "previous": "",
+      "expected": "misunderstood"
+    },
+    {
+      "q": "can you repeat that",
+      "previous": "ES: Hola\nEN: Hello",
+      "expected": "Hello"
+    },
+    {
+      "q": "let's talk about something else",
+      "previous": "",
+      "expected": "like to talk"
+    },
+    {
+      "q": "I'm frustrated",
+      "previous": "",
+      "expected": "struggle"
+    },
+    {
+      "q": "I did it",
+      "previous": "",
+      "expected": "progress"
+    },
+    {
+      "q": "tengo a lot of hambre",
+      "previous": "",
+      "expected": "very hungry"
+    },
+    {
+      "q": "I'm muy cansado",
+      "previous": "",
+      "expected": "very tired"
+    },
+    {
+      "q": "translate I'm hungry",
+      "previous": "",
+      "expected": null
+    },
+    {
+      "q": "I am not hungry",
+      "previous": "",
+      "expected": null
+    },
+    {
+      "q": "yes",
+      "previous": "",
+      "expected": null
+    },
+    {
+      "q": "I did it yesterday",
+      "previous": "",
+      "expected": null
+    },
+    {
+      "q": "what does gracias mean",
+      "previous": "",
+      "expected": null
+    },
+    {
+      "q": "I'm not frustrated",
+      "previous": "",
+      "expected": null
+    },
+    {
+      "q": "I'm feeling sad",
+      "previous": "",
+      "expected": "want to talk"
+    },
+    {
+      "q": "I had a wonderful day",
+      "previous": "",
+      "expected": "Relevant natural response; human scored"
+    },
+    {
+      "q": "I am hungry but I already ate",
+      "previous": "",
+      "expected": "Relevant natural response; human scored"
+    }
+  ],
+  "baselineResults": [
+    {
+      "q": "hola",
+      "p": "",
+      "expected": "day going",
+      "actual": "Hi! How is your day going?",
+      "pass": true
+    },
+    {
+      "q": "muy bien",
+      "p": "",
+      "expected": "done today",
+      "actual": "That’s great! What have you done today?",
+      "pass": true
+    },
+    {
+      "q": "I'm hungry",
+      "p": "",
+      "expected": "feel like eating",
+      "actual": "What do you feel like eating?",
+      "pass": true
+    },
+    {
+      "q": "tengo sed",
+      "p": "",
+      "expected": "glass of water",
+      "actual": "Do you want a glass of water?",
+      "pass": true
+    },
+    {
+      "q": "yes",
+      "p": "Do you want a glass of water?",
+      "expected": "drink water",
+      "actual": "Alright! Remember to drink water.",
+      "pass": true
+    },
+    {
+      "q": "I'm sad",
+      "p": "",
+      "expected": "want to talk",
+      "actual": "I’m sorry. Do you want to talk?",
+      "pass": true
+    },
+    {
+      "q": "no",
+      "p": "Do you want to talk?",
+      "expected": "something else",
+      "actual": "That’s okay. We can talk about something else.",
+      "pass": true
+    },
+    {
+      "q": "yes",
+      "p": "Do you want to talk?",
+      "expected": "What happened",
+      "actual": "I’m listening. What happened?",
+      "pass": true
+    },
+    {
+      "q": "gracias",
+      "p": "",
+      "expected": "welcome",
+      "actual": "You’re welcome! I’m here to help you.",
+      "pass": true
+    },
+    {
+      "q": "hasta mañana",
+      "p": "",
+      "expected": "tomorrow",
+      "actual": "See you tomorrow! Rest well.",
+      "pass": true
+    },
+    {
+      "q": "you misunderstood me",
+      "p": "",
+      "expected": "misunderstood",
+      "actual": "Sorry, I misunderstood you. What did you mean?",
+      "pass": true
+    },
+    {
+      "q": "can you repeat that",
+      "p": "ES: Hola\nEN: Hello",
+      "expected": "Hello",
+      "actual": "Hello",
+      "pass": true
+    },
+    {
+      "q": "let's talk about something else",
+      "p": "",
+      "expected": "like to talk",
+      "actual": "Of course! What would you like to talk about?",
+      "pass": true
+    },
+    {
+      "q": "I'm frustrated",
+      "p": "",
+      "expected": "struggle",
+      "actual": "It’s normal to struggle at first. Let’s try a simple phrase.",
+      "pass": true
+    },
+    {
+      "q": "I did it",
+      "p": "",
+      "expected": "progress",
+      "actual": "That’s it! You’re making progress little by little.",
+      "pass": true
+    },
+    {
+      "q": "tengo a lot of hambre",
+      "p": "",
+      "expected": "very hungry",
+      "actual": "You can say: I’m very hungry. What do you feel like eating?",
+      "pass": true
+    },
+    {
+      "q": "I'm muy cansado",
+      "p": "",
+      "expected": "very tired",
+      "actual": "In Spanish you can say: I’m very tired. Was it a rough day?",
+      "pass": true
+    },
+    {
+      "q": "translate I'm hungry",
+      "p": "",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "q": "I am not hungry",
+      "p": "",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "q": "yes",
+      "p": "",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "q": "I did it yesterday",
+      "p": "",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "q": "what does gracias mean",
+      "p": "",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "q": "I'm not frustrated",
+      "p": "",
+      "expected": null,
+      "actual": null,
+      "pass": true
+    },
+    {
+      "q": "I'm feeling sad",
+      "p": "",
+      "expected": "want to talk",
+      "actual": null,
+      "pass": false
+    },
+    {
+      "q": "I had a wonderful day",
+      "p": "",
+      "expected": "",
+      "actual": null,
+      "pass": false
+    },
+    {
+      "q": "I am hungry but I already ate",
+      "p": "",
+      "expected": "",
+      "actual": null,
+      "pass": false
+    }
+  ]
+}
