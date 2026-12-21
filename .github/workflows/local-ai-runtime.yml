@@ -1,0 +1,36 @@
+name: Local AI runtime
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/local-ai-runtime.yml'
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          mkdir -p /tmp/spanish-runtime
+          cd /tmp/spanish-runtime
+          npm init -y
+          npm install --save-exact @mlc-ai/web-llm@0.2.79 esbuild@0.25.12
+          printf 'export {CreateMLCEngine} from "@mlc-ai/web-llm";\n' > entry.mjs
+          ./node_modules/.bin/esbuild entry.mjs --bundle --platform=browser --format=esm --minify --outfile="$GITHUB_WORKSPACE/vendor/webllm.mjs"
+          cp node_modules/@mlc-ai/web-llm/LICENSE "$GITHUB_WORKSPACE/vendor/webllm-LICENSE"
+          cp package-lock.json "$GITHUB_WORKSPACE/vendor/webllm-package-lock.json"
+      - run: |
+          node --check vendor/webllm.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add vendor/webllm*
+          git diff --cached --quiet && exit 0
+          git commit -m 'Vendor pinned local AI runtime'
+          git pull --rebase origin main
+          git push origin HEAD:main
