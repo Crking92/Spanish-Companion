@@ -24,5 +24,8 @@ jobs:
           git worktree add --detach /tmp/sc-base 167f11ec0e729be5691a863604b97e544603bc29
           (cd /tmp/sc-base && /tmp/sc-browser/bin/python "$GITHUB_WORKSPACE/tests/browser.py")
           /tmp/sc-browser/bin/python tests/browser.py
+      - name: Optional initial downloads and offline Whisper restart
+        if: github.event.head_commit.message == 'Probe speech runtime in a disposable profile'
+        run: CHROMIUM="$(which google-chrome)" /tmp/sc-browser/bin/python tests/voice-probe.py
       - if: always()
         run: node tests/regression.cjs && node tests/audit.cjs
