@@ -55,3 +55,19 @@ handlers.install({waitUntil:x=>p=x});await p;assert.equal(store.size,13);online=
 for(const url of [...store.keys(),base+'index.html']){handlers.fetch({request:{url,mode:url===base||url.endsWith('index.html')?'navigate':'cors',method:'GET'},respondWith:x=>p=x});assert((await p).ok)}
 console.log('PASS offline shell and 12 assets plus index alias simulation');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+
+(async()=>{const handlers={},stores=new Map(),base='https://example.test/app/';let online=true,p,requests=0;
+const key=k=>typeof k==='string'?k:k.url;
+new Function('self','caches','fetch','Response',sw)({registration:{scope:base},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},{open:async name=>{if(!stores.has(name))stores.set(name,new Map());const m=stores.get(name);return {put:async(k,v)=>m.set(key(k),v),match:async k=>m.get(key(k))}}},async()=>{requests++;if(!online)throw Error('offline');return {ok:true,status:200,type:'cors',clone(){return this}}},{error:()=>({ok:false})});
+const req=url=>({url,method:'GET',mode:'cors',destination:'script',headers:{has:()=>false}});
+const run=async request=>{p=null;handlers.fetch({request,respondWith:x=>p=x});return p?await p:null};
+const urls=['https://esm.run/@mlc-ai/web-llm@0.2.79','https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2','https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.wasm'];
+for(const url of urls)assert((await run(req(url))).ok);
+assert.equal(requests,3);online=false;
+for(const url of urls)assert((await run(req(url))).ok);
+assert.equal(requests,3);
+assert.equal(await run(req('https://example.org/unknown.js')),null);
+assert.equal(await run({...req(urls[2]),headers:{has:()=>true}}),null);
+console.log('PASS runtime cache reuse, origin exclusion and range bypass');
+})().catch(e=>{console.error(e);process.exitCode=1});
