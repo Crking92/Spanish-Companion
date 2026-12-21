@@ -5,7 +5,9 @@ on:
     paths:
       - index.html
       - sw.js
-      - tests/regression.cjs
+      - 'tests/*.cjs'
+      - 'vendor/*.mjs'
+      - 'data/*.json'
       - '.github/workflows/release-regression.yml'
 permissions:
   contents: read
@@ -17,4 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node tests/regression.cjs
+      - run: |
+          node tests/regression.cjs
+          node tests/audit.cjs
+          node tests/resilience.cjs
+          node tests/audio.cjs

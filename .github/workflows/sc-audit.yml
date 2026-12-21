@@ -1,0 +1,44 @@
+name: Offline audit
+on:
+  push:
+    branches: [sc-final-audit-v1]
+    paths: ['.github/workflows/sc-audit.yml', 'tests/**', 'index.html', 'sw.js']
+permissions:
+  contents: read
+  deployments: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Identify published production revision
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=3" --jq '.[]|[.id,.sha]|@tsv' | while read -r id sha; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state')
+            echo "Pages $sha $state"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          python3 -m venv /tmp/sc-browser
+          /tmp/sc-browser/bin/pip install playwright==1.51.0
+          export CHROMIUM="$(which google-chrome)"
+          git worktree add --detach /tmp/sc-base 167f11ec0e729be5691a863604b97e544603bc29
+          (cd /tmp/sc-base && /tmp/sc-browser/bin/python "$GITHUB_WORKSPACE/tests/browser.py")
+          /tmp/sc-browser/bin/python tests/browser.py
+      - name: Optional initial downloads and offline Whisper restart
+        if: github.event.head_commit.message == 'Probe speech runtime in a disposable profile'
+        run: CHROMIUM="$(which google-chrome)" /tmp/sc-browser/bin/python tests/voice-probe.py
+      - name: Optional software adapter trial
+        if: github.event.head_commit.message == 'Evaluate synthetic Qwen turns when FP16 is available'
+        run: CHROMIUM="$(which google-chrome)" /tmp/sc-browser/bin/python tests/model-probe.py
+      - if: always()
+        run: node tests/regression.cjs && node tests/audit.cjs && node tests/resilience.cjs && node tests/audio.cjs
