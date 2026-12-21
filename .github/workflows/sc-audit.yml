@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/sc-audit.yml', 'tests/**', 'index.html', 'sw.js']
 permissions:
   contents: read
+  deployments: read
 jobs:
   browser:
     runs-on: ubuntu-latest
@@ -14,6 +15,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Identify published production revision
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=3" --jq '.[]|[.id,.sha]|@tsv' | while read -r id sha; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state')
+            echo "Pages $sha $state"
+          done
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -31,4 +41,4 @@ jobs:
         if: github.event.head_commit.message == 'Evaluate synthetic Qwen turns when FP16 is available'
         run: CHROMIUM="$(which google-chrome)" /tmp/sc-browser/bin/python tests/model-probe.py
       - if: always()
-        run: node tests/regression.cjs && node tests/audit.cjs && node tests/resilience.cjs
+        run: node tests/regression.cjs && node tests/audit.cjs && node tests/resilience.cjs && node tests/audio.cjs
