@@ -32,4 +32,26 @@ const checks=[
 ['unknown question',()=>assert.equal(conv.conversationReply('What is quantum physics?'),null)]
 ];
 for(const [name,fn] of checks){fn();console.log('PASS '+name)}
-(async()=>{const {review}=await import('../vendor/fsrs.mjs');const t=Date.now(),a=review(null,true,t),b=review(JSON.parse(JSON.stringify(a.card)),false,a.due);assert(a.due>t&&b.due>a.due);console.log('PASS real FSRS round trip');console.log('21 total checks passed')})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{const {review}=await import('../vendor/fsrs.mjs');const t=Date.now(),a=review(null,true,t),b=review(JSON.parse(JSON.stringify(a.card)),false,a.due);assert(a.due>t&&b.due>a.due);console.log('PASS real FSRS round trip');console.log('21 language and scheduler checks passed')})().catch(e=>{console.error(e);process.exitCode=1});
+
+const factsStore={turns:[],highlights:[]};
+const mem=new Function('memory',section('function kbNorm','function searchWords')+section('function preferenceFact','function reviewDue')+section('function pruneRetractedFact','function rememberTurn')+';return {personalFact,preferenceRecall,recallAnswer,pruneRetractedFact}')(factsStore);
+factsStore.turns.push({time:1,q:'My favorite food is tacos'},{time:2,q:'Actually, my favorite food is pizza'});
+assert.match(mem.preferenceRecall("What's my favorite food?")[1],/pizza/);
+console.log('PASS latest preference');
+factsStore.highlights.push({time:0,q:'My favorite food is beans'},{time:0,q:'My name is Calvin'});
+mem.pruneRetractedFact(factsStore,'favorite food');
+assert.equal(factsStore.turns.length,0);assert.equal(factsStore.highlights.length,1);
+assert.match(mem.preferenceRecall("What's my favorite food?")[1],/remember for sure/);
+console.log('PASS explicit fact removal and unrelated fact preservation');
+assert.match(mem.recallAnswer('What is my name?')[1],/Calvin/);
+console.log('PASS retained name');
+assert.equal(mem.personalFact('Is my favorite food pizza?'),null);
+console.log('PASS question is not a fact');
+const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+(async()=>{const handlers={},store=new Map(),base='https://example.test/app/';let online=true,p;
+new Function('self','caches','fetch','Response',sw)({registration:{scope:base},addEventListener:(k,v)=>handlers[k]=v,skipWaiting:async()=>{},clients:{claim:async()=>{}}},{open:async()=>({put:async(k,v)=>store.set(k,v),match:async k=>store.get(k)})},async()=>{if(!online)throw Error('offline');return {ok:true,clone(){return this}}},{error:()=>({ok:false})});
+handlers.install({waitUntil:x=>p=x});await p;assert.equal(store.size,13);online=false;
+for(const url of [...store.keys(),base+'index.html']){handlers.fetch({request:{url,mode:url===base||url.endsWith('index.html')?'navigate':'cors',method:'GET'},respondWith:x=>p=x});assert((await p).ok)}
+console.log('PASS offline shell and 12 assets plus index alias simulation');
+})().catch(e=>{console.error(e);process.exitCode=1});
