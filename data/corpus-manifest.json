@@ -1,0 +1,11 @@
+{
+  "source": "https://www.manythings.org/anki/spa-eng.zip",
+  "original_source": "https://tatoeba.org",
+  "license": "CC BY 2.0 FR",
+  "license_url": "https://creativecommons.org/licenses/by/2.0/fr/",
+  "region": "unspecified general Spanish",
+  "records": 10000,
+  "source_sha256": "07bb8aaaf1458abbcdc8a3a51ce5b9f8a2643c829dcb7c2a63b3fec8dde934dc",
+  "data_sha256": "104054daf63fb4ca0ffc40fc4b55e0c4ea61f8132a8bc2c4b6747cf6a07c2ef6",
+  "selection": "short sentences, attribution required, deduplicated, deterministic hash sample; not human reviewed"
+}
