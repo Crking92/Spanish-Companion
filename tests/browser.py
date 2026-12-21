@@ -27,3 +27,36 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
  typeof (await import('./vendor/fsrs.mjs')).review,(await Promise.all(Array.from({length:10},(_,i)=>fetch('./data/corpus-0'+i+'.json').then(r=>r.json())))).flat().length,!!(await navigator.gpu?.requestAdapter())]"""))
  p.fill('#input','Hola');p.click('#send');p.wait_for_selector('#reply:text("Hola")')
  ctx.close()
+
+# Additional synthetic UI checks run only against the candidate.
+if os.path.exists('tests/audit.cjs'):
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),H)
+ threading.Thread(target=server.serve_forever,daemon=True).start()
+ url='http://127.0.0.1:%s/'%server.server_port
+ with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
+  def launch(offline=False):
+   return pw.chromium.launch_persistent_context(d,executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),offline=offline)
+  ctx=launch()
+  p=ctx.pages[0]; p.goto(url)
+  p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
+  p.wait_for_function('navigator.serviceWorker.controller!==null')
+  def send(question):
+   p.fill('#input',question)
+   p.click('#send')
+   return p.inner_text('#reply')
+  assert 'español' in send('Practice beginner lesson: Food')
+  assert 'tacos' not in p.inner_text('#reply')
+  assert 'Muy bien' in send('Quiero dos tacos, por favor')
+  send('My name is Mira')
+  assert 'Mira' in send('What is my name?')
+  p.on('dialog',lambda dialog:dialog.accept())
+  p.evaluate("document.getElementById('clearConversation').click()")
+  assert 'Mira' not in p.evaluate('JSON.stringify(localStorage)')
+  assert not p.inner_text('#reply')
+  p.evaluate("localStorage.setItem('spanish-phrases-v1','null')")
+  p.reload()
+  assert 'Hola' in send('Hello')
+  assert 'null'==p.evaluate("localStorage.getItem('spanish-phrases-v1')")
+  print('PASS browser recall, privacy reset and malformed storage')
+  ctx.close()
+ server.shutdown();server.server_close()
