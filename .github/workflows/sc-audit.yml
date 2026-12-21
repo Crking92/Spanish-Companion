@@ -27,5 +27,8 @@ jobs:
       - name: Optional initial downloads and offline Whisper restart
         if: github.event.head_commit.message == 'Probe speech runtime in a disposable profile'
         run: CHROMIUM="$(which google-chrome)" /tmp/sc-browser/bin/python tests/voice-probe.py
+      - name: Optional software adapter trial
+        if: github.event.head_commit.message == 'Evaluate synthetic Qwen turns when FP16 is available'
+        run: CHROMIUM="$(which google-chrome)" /tmp/sc-browser/bin/python tests/model-probe.py
       - if: always()
-        run: node tests/regression.cjs && node tests/audit.cjs
+        run: node tests/regression.cjs && node tests/audit.cjs && node tests/resilience.cjs
