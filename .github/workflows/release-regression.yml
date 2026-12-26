@@ -24,3 +24,6 @@ jobs:
           node tests/audit.cjs
           node tests/resilience.cjs
           node tests/audio.cjs
+          node tests/context.cjs
+          node tests/continuity.cjs
+          node tests/voice-options.cjs

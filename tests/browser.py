@@ -60,3 +60,30 @@ if os.path.exists('tests/audit.cjs'):
   print('PASS browser recall, privacy reset and malformed storage')
   ctx.close()
  server.shutdown();server.server_close()
+
+# No device resources or real microphones are required for these checks.
+if os.path.exists('tests/context.cjs'):
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),H)
+ threading.Thread(target=server.serve_forever,daemon=True).start()
+ url='http://127.0.0.1:%s/'%server.server_port
+ with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
+  for offline,width in [(False,390),(True,820)]:
+   ctx=pw.chromium.launch_persistent_context(d,executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),offline=offline,viewport={'width':width,'height':880})
+   p=ctx.pages[0];errors=[]
+   p.on('pageerror',lambda e:errors.append(str(e)))
+   p.goto(url)
+   p.evaluate('navigator.serviceWorker.ready.then(()=>true)')
+   p.wait_for_function('navigator.serviceWorker.controller!==null')
+   p.evaluate("""() => {for (const id of ['extras','voiceOptions']) document.getElementById(id).open=true}""")
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   assert p.locator('#voiceES').is_visible() and p.locator('#voiceEN').is_visible()
+   p.fill('#input','I am thirsty');p.click('#send')
+   assert 'agua' in p.inner_text('#reply')
+   p.fill('#input','How do I say that in Spanish?');p.click('#send')
+   assert 'Tengo sed' in p.inner_text('#reply')
+   p.fill('#input','What does that mean?');p.click('#send')
+   assert 'thirsty' in p.inner_text('#meaning')
+   assert not errors,errors
+   ctx.close()
+   if not offline:server.shutdown();server.server_close()
+ print('PASS local voice controls, contextual replies, online and cold offline')

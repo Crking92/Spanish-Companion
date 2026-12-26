@@ -1,7 +1,7 @@
 name: Offline audit
 on:
   push:
-    branches: [sc-final-audit-v1]
+    branches: [sc-final-audit-v1, sc-context-rc2-4]
     paths: ['.github/workflows/sc-audit.yml', 'tests/**', 'index.html', 'sw.js']
 permissions:
   contents: read
