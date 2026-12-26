@@ -356,7 +356,7 @@ function repeatRequest(q){
   /\b(?:repeat|again|one more time|repite|repitelo|repetirlo|otra vez|slowly|slower|despacio|lento)\b/.test(normPhrase(q))
 }
 function languageTask(q){
- const n=kbNorm(q).replace(/^please /,'').replace(/^(?:can|could|would|will) you (?:please )?/,'')
+ const n=kbNorm(q).replace(/^please /,'').replace(/ (in(?:to)? (?:english|spanish)|en (?:ingles|español)) (?:for me|please|por favor)$/,' $1').replace(/^(?:can|could|would|will) you (?:please )?/,'')
   .replace(/^(?:help me |teach me |show me |tell me )(?=how |say |translate )/,'');
  let m=n.match(/^(?:how (?:do|can|would|should) (?:i|you|we) say|how to say|say|translate|como (?:se dice|digo)|traduce) (.+?)(?: (?:in(?:to)? spanish|en espa[nñ]ol|to spanish))?$/);
  const reverse=n.match(/^what does (.+?) (?:mean(?: in english)?|in english)$/)||
@@ -382,6 +382,7 @@ const commonPairs=[
  ['Trabajé todo el día.','I worked all day.'],['¿Cómo estuvo tu día?','How was your day?'],
  ['Tuve un día pesado.','I had a rough day.'],['Me fue muy bien hoy.','I had a great day.'],
  ['Estoy regando las plantas.',"I'm watering the plants."],['Quiero agua.','I want water.'],
+ ['Estoy preocupado.',"I'm worried."],['Tengo sueño.',"I'm sleepy."],
  ['Tengo mucha hambre.',"I'm very hungry."],['Tengo mucha sed.',"I'm very thirsty."],
  ['No tengo hambre.',"I'm not hungry."],['No tengo sed.',"I'm not thirsty."],
  ['Ya comí.','I already ate.'],['Me voy a dormir.',"I'm going to bed."],
@@ -415,13 +416,16 @@ function priorTask(){
 }
 function continuation(q){
  const n=kbNorm(q);
- return n.match(/^(?:(?:no )?(?:i meant|i mean|quise decir|queria decir)|(?:and|y|what about|how about)(?: for)?) (.+)$/)?.[1]||''
+ return n.match(/^(?:(?:no )?(?:i meant|i mean|actually|quise decir|queria decir)|(?:and|y|what about|how about)(?: for)?) (.+)$/)?.[1]||''
 }
 function taskFor(q){
  if(repeatRequest(q))return {kind:'reply',slow:/slow|despacio|lento/.test(normPhrase(q))};
  if(/^(?:how (?:do|would|can) (?:i|you) say (?:that|it) again|what was that again|can you say that one more time)$/.test(kbNorm(q)))return {kind:'reply'};
  const task=languageTask(q);
  if(task){
+  if(/^(?:that|it|eso|esto) (?:again|one more time|otra vez)$/.test(task.target))return {kind:'reply'};
+  if(/^(?:that|it|this|what i (?:just )?said|eso|esto) (?:more|less|formally|informally|naturally|to |with |if |like |in |for |mas |de |a )/.test(task.target))
+   return {kind:'rephrase'};
   if(/^(?:what you (?:just )?said|your (?:last )?(?:answer|reply|question))$/.test(task.target))return {kind:'reply'};
   if(/^(?:that|this|it|eso|esto|lo|that phrase|that sentence|what i (?:just )?said|my last sentence)$/.test(task.target)){
    if(/^what i|^my /.test(task.target))return {kind:'own'};
@@ -433,8 +437,9 @@ function taskFor(q){
  if(lastLearner&&prior?.target&&target.length<=100&&!/^(?:you|tu|ustedes|why|how|what|when|where|can|could|should|does|do|did|if|si|que|por que|como|cuando)\b/.test(target)){
   // Carry the grammatical frame only for a single unambiguous adjective.
   const adjective=/^(?:hungry|thirsty|tired|happy|sad|worried|late|exhausted|busy)$/;
-  if(prior.kind==='translate'&&/^(?:im|i am) \w+$/.test(prior.target)&&adjective.test(target))return {kind:'translate',target:'i am '+target};
-  if(/^(?:no )?i mean|^quise decir|^queria decir|^no quise decir/.test(kbNorm(q))||target.split(' ').length<=3)return {kind:prior.kind,target}
+  const previousEnglish=phraseKey(pair(last)?.[1]||'');
+  if(prior.kind==='translate'&&(/^im \w+$/.test(previousEnglish)||/^(?:im|i am) \w+$/.test(prior.target))&&adjective.test(target))return {kind:'translate',target:'i am '+target};
+  if(/^(?:no )?i mean|^actually |^quise decir|^queria decir|^no quise decir/.test(kbNorm(q))||target.split(' ').length<=3)return {kind:prior.kind,target}
  }
  return null
 }
@@ -442,13 +447,23 @@ function resolveLanguage(task){
  if(!task)return null;
  const clarify=['¿Qué frase quieres repasar?','Which phrase would you like to go over?'];
  if(task.kind==='reply')return pair(last)||clarify;
+ if(task.kind==='rephrase')return last?null:clarify;
  if(task.kind==='own'){
   const prev=lastLearner;
   if(!prev||switchTopic(prev)||!usableContext(prev))return clarify;
   if(languageTask(prev)&&pair(last))return pair(last);
   const plant=gardenPhrase(prev);
   if(plant)return plant;
-  if(personalFact(prev))return clarify;
+  const fact=personalFact(prev);
+  if(fact){
+   if(!fact.value||fact.value==='unknown'||fact.value!==latestFact(fact.key)?.value)return clarify;
+   if(fact.key==='name')return ['Me llamo '+fact.value+'.','My name is '+fact.value+'.'];
+   if(fact.key==='favorite food'||fact.key==='favorite color'){
+    const remembered=preferenceRecall('What is my '+fact.key+'?');
+    return [remembered[0].replace(/^Me dijiste que tu /,'Mi '), 'My '+fact.key+' is '+fact.value+'.']
+   }
+   return clarify
+  }
   return exactPhrase(prev,1)||exactPhrase(prev,0)
  }
  if(task.kind==='meaning')return regionalMeaning('qué significa '+task.target)||exactPhrase(task.target,0);
@@ -467,11 +482,13 @@ function gardenPhrase(q){
 function groundedFollowup(q){
 
  const n=normPhrase(q),prev=normPhrase(last);
+ if(/^(?:how are you(?: doing)?(?: today)?|como estas(?: hoy)?|como andas|como te va)$/.test(n))
+  return ['¡Aquí estoy, lista para platicar! ¿Y tú, cómo andas?', 'I’m here, ready to chat! How are you doing?'];
  if(/^(?:(?:could|can|would) you |please )?(?:greet me by name|say hi (?:to me )?(?:using|with) my name|use my name|saludame por mi nombre)$/.test(n)){
   const name=latestFact('name')?.value;
   return name?['¡Hola, '+name+'! ¿Cómo estás?','Hi, '+name+'! How are you?']:['¿Cómo te llamas?', 'What’s your name?']
  }
- if(/^(?:why|why tengo|why use tengo|why do (?:i|you|we) (?:use|say) tengo|por que tengo)$/.test(n)&&/\btengo (?:mucha )?(?:sed|hambre)\b/.test(prev)){
+ if(/^(?:why|por que|why tengo|why use tengo|why do (?:i|you|we) (?:use|say) tengo|por que tengo)$/.test(n)&&/\btengo (?:mucha )?(?:sed|hambre)\b/.test(prev)){
   return ['En español usamos tener para el hambre y la sed. Por eso decimos «tengo hambre» o «tengo sed».','Spanish uses tener, meaning “to have,” for hunger and thirst. That’s why we say “I’m hungry” or “I’m thirsty” this way.']
  }
  if(/^(?:can we just (?:chat|talk)|let s just (?:chat|talk)|just talk|solo quiero platicar)$/.test(n)){
@@ -480,7 +497,7 @@ function groundedFollowup(q){
  if(/^(?:(?:but|and|what if|pero|y si) )?(?:i m|i am|soy) (?:a woman|a girl|female|mujer)$/.test(n)&&/\bestoy (?:muy )?cansado\b/.test(prev)){
   return [/\bmuy\b/.test(prev)?'Estoy muy cansada.':'Estoy cansada.',/\bmuy\b/.test(prev)?"I'm very tired.":"I'm tired."]
  }
- if(/^(?:what about|how about|and|y) (?:if )?(?:i am|i m|soy) (?:a woman|a girl|female|mujer)$/.test(n)&&/\btengo (?:sed|hambre)\b/.test(prev)){
+ if(/^(?:(?:what about|how about|and|y) )?(?:(?:if|si) )?(?:i am|i m|soy) (?:a woman|a girl|female|mujer)$/.test(n)&&/\btengo (?:sed|hambre)\b/.test(prev)){
   return ['Se dice igual. «Tengo hambre» y «tengo sed» no cambian según quién habla.','It’s the same. “I’m hungry” and “I’m thirsty” stay the same whoever is speaking.']
  }
  if(/^(?:how (?:do|can|would) i ask for (?:a glass of |some )?water|how do i order water)(?: in spanish)?$/.test(n))return exactPhrase('Can I have a glass of water please',1);
@@ -533,7 +550,8 @@ function strongReference(target){
 }
 function conversationMessages(q,task,note){
  let guide='';
- if(task?.kind==='translate')guide='Translate the requested expression. Do not answer the quoted question. ';
+ if(task?.kind==='rephrase')guide='Rephrase the previous expression for the requested audience or style. Preserve the meaning. ';
+ else if(task?.kind==='translate')guide='Translate the requested expression. Do not answer the quoted question. ';
  else if(task?.kind==='meaning')guide='Explain the requested Spanish expression in context with its English meaning. ';
  else if(task?.kind==='own')guide='Translate the previous learner message, not the assistant reply. ';
  else if(/^(?:no |actually|i meant|quise decir|correction)/.test(normPhrase(q)))guide='Honor the correction and replace the mistaken detail. ';
@@ -727,7 +745,6 @@ if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'&&!conti
 if(switchTopic(q)){history=[];scene=null;activeLesson=null;last='';lastLearner=''}
 const inLesson=!!activeLesson||/^practice .* lesson:/i.test(q);
 const task=taskFor(q);
-if(task)task.question=q;
 if(!inLesson&&!task)observeUse(q);
 const exercise=lessonAnswer(q);
 const direct=retractionAnswer(q)||exercise||localResponse(q,task,fact);
@@ -758,8 +775,8 @@ $('reply').textContent=result[0];
 $('meaning').textContent=result[1];current=null;
 const replay=task?.kind==='reply',personal=!!fact||task?.kind==='own'&&!!personalFact(lastLearner)||!!note||personalReply(last)||!!preferenceRecall(q)||!!recallAnswer(q);
 const knownPhrase=coreKnowledge.some(row=>row[0]===result[0]&&row[1]===result[1]);
-if(!exercise&&!personal&&!replay&&!scene&&!Object.hasOwn(Object.prototype,result[0])&&!sensitive(last)&&
-   (knownPhrase||direct&&!task&&!personalReply(last))){
+const teachable=knownPhrase||direct&&(!task||task.kind==='translate'||task.kind==='meaning');
+if(teachable&&!exercise&&!personal&&!replay&&!Object.hasOwn(Object.prototype,result[0])&&!sensitive(last)){
  const old=seen[result[0]];
  seen[result[0]]={...old,english:result[1],count:(old?.count||0)+1,lastExposure:Date.now()};
  current=result[0]
@@ -772,7 +789,8 @@ $('practice').hidden=!suggestion;
 $('practiceText').textContent=suggestion?suggestion.join(' — '):'';
 $('feedback').hidden=!current;saveSeen();
 $('learning').textContent=Object.keys(seen).length+' phrases encountered · '+source;
-if(!replay&&!personal&&usableContext(q)&&usableContext(last)){
+if(personal||!usableContext(q)||!usableContext(last))history=[];
+else if(!replay){
  history.push({role:'user',content:q},{role:'assistant',content:last});history=history.slice(-6)
 }
 if(!replay){
